@@ -5,23 +5,11 @@ import tempfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+from worlds.valley import part
+
 
 DEFAULTS = {'andino': 'office', 'leo': 'leo_empty',
             'rosbot': 'warehouse', 'rosbot-xl': 'warehouse'}
-
-
-def box(link, name, xyz, size, color, solid=True):
-    visual = ET.SubElement(link, 'visual', name=name)
-    pose = ET.SubElement(visual, 'pose')
-    pose.text = f'{xyz} 0 0 0'
-    geometry = ET.SubElement(visual, 'geometry')
-    ET.SubElement(ET.SubElement(geometry, 'box'), 'size').text = size
-    material = ET.SubElement(visual, 'material')
-    for field in ('ambient', 'diffuse'):
-        ET.SubElement(material, field).text = color + ' 1'
-    if solid:
-        collision = ET.SubElement(link, 'collision', name=name)
-        collision.extend([pose, geometry])
 
 
 def warehouse(world):
@@ -33,30 +21,30 @@ def warehouse(world):
     wall = '0.53 0.62 0.66'
     steel = '0.07 0.20 0.31'
     stripe = '0.99 0.66 0.06'
-    box(link, 'slab', '0 0 -0.1', '26 18 0.2', '0.32 0.37 0.40')
+    part(link, 'slab', (0, 0, -0.1), (26, 18, 0.2), '0.32 0.37 0.40')
     for sign in (-1, 1):
-        box(link, f'end_{sign}', f'{12.9*sign} 0 1.6', '0.2 18 3.2', wall)
-        box(link, f'wall_{sign}', f'0 {8.9*sign} 1.6', '26 0.2 3.2', wall)
-        box(link, f'line_{sign}', f'0 {1.5*sign} 0.002', '24 0.07 0.004', stripe, False)
+        part(link, f'end_{sign}', (12.9*sign, 0, 1.6), (0.2, 18, 3.2), wall)
+        part(link, f'wall_{sign}', (0, 8.9*sign, 1.6), (26, 0.2, 3.2), wall)
+        part(link, f'line_{sign}', (0, 1.5*sign, 0.002), (24, 0.07, 0.004), stripe, False)
         for x in (-7, 0, 7):
             y = sign * 4
             bay = f'rack_{sign}_{x}'
             for dx in (-2.4, 2.4):
                 for dy in (-0.75, 0.75):
-                    box(link, f'{bay}_post_{dx}_{dy}', f'{x+dx} {y+dy} 1.3',
-                        '0.10 0.10 2.6', steel)
+                    part(link, f'{bay}_post_{dx}_{dy}', (x+dx, y+dy, 1.3),
+                        (0.10, 0.10, 2.6), steel)
             for level in range(3):
                 z = 0.18 + 0.9*level
-                box(link, f'{bay}_beam_{level}', f'{x} {y} {z}', '4.9 1.6 0.1',
+                part(link, f'{bay}_beam_{level}', (x, y, z), (4.9, 1.6, 0.1),
                     '0.87 0.26 0.08')
                 for i, dx in enumerate((-1.5, 0, 1.5)):
                     if (x + sign + level + i) % 4:
                         color = ('0.64 0.40 0.22', '0.23 0.42 0.44', '0.82 0.61 0.38')[i]
-                        box(link, f'{bay}_crate_{level}_{i}', f'{x+dx} {y} {z+0.35}',
-                            '1.22 1.2 0.6', color)
-            box(link, f'dock_{sign}_{x}', f'{x} {sign*8.76} 1.3', '3.2 0.06 2.6', steel)
+                        part(link, f'{bay}_crate_{level}_{i}', (x+dx, y, z+0.35),
+                            (1.22, 1.2, 0.6), color)
+            part(link, f'dock_{sign}_{x}', (x, sign*8.76, 1.3), (3.2, 0.06, 2.6), steel)
     for x in range(-11, 12, 2):
-        box(link, f'center_{x}', f'{x} 0 0.002', '0.8 0.05 0.004', '0.83 0.89 0.92', False)
+        part(link, f'center_{x}', (x, 0, 0.002), (0.8, 0.05, 0.004), '0.83 0.89 0.92', False)
 
 
 def prepare_world(scene, requested, package_share):
@@ -65,7 +53,9 @@ def prepare_world(scene, requested, package_share):
     name = DEFAULTS[scene] if requested == 'default' else requested
     if name == 'office':
         source = Path(package_share('andino_gz')) / 'worlds/office.sdf'
-    elif name in ('leo_empty', 'warehouse', 'mars'):
+    elif name == 'warehouse':
+        source = Path(__file__).resolve().parents[2] / 'worlds/empty.sdf'
+    elif name in ('leo_empty', 'mars'):
         filename = 'marsyard2020.sdf' if name == 'mars' else 'leo_empty.sdf'
         source = Path(package_share('leo_gz_worlds')) / 'worlds' / filename
     else:
