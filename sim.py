@@ -36,6 +36,18 @@ def inside(service, *command, interactive=False):
             'source /lab/docker/env.sh; exec "$@"', "lab", *command)
 
 
+def gpu_files(gui):
+    system = platform.system()
+    wsl = system == "Windows" or (system == "Linux" and "microsoft" in platform.release().lower())
+    if wsl:
+        return ["compose.gpu.yaml", "compose.wsl-gpu.yaml"]
+    if system != "Linux":
+        raise SystemExit("--gpu requires an NVIDIA GPU on Linux or Windows with WSL 2")
+    if gui == "web":
+        raise SystemExit("Use --gui native or headless for NVIDIA on Linux. Web GPU requires WSL 2.")
+    return ["compose.gpu.yaml"]
+
+
 def run(args):
     env = dict(os.environ, LAB_SCENE=args.scene, MODE=args.gui, WORLD=args.world)
     files = []
@@ -56,9 +68,7 @@ def run(args):
             env["XAUTHORITY"] = str(Path.home() / ".Xauthority")
         files.append("compose.native.yaml")
     if args.gpu:
-        if args.gui == "web":
-            raise SystemExit("The virtual web display uses software rendering. Use --gui native or headless.")
-        files.append("compose.gpu.yaml")
+        files.extend(gpu_files(args.gui))
     compose("up", "-d", "sim", env=env, files=files)
     if args.gui == "web":
         print("Open http://" + compose("port", "sim", "6080", capture=True).strip())
@@ -76,7 +86,8 @@ def main():
     launch.add_argument("--quality", choices=("lite", "standard", "performance"))
     launch.add_argument("--world", default="default",
                         choices=("default", "empty", "office", "warehouse", "mars", "drone_valley"))
-    launch.add_argument("--gpu", action="store_true")
+    launch.add_argument("--gpu", action="store_true",
+                        help="Request NVIDIA on Windows/WSL 2, or native/headless Linux")
     launch.add_argument("--arm", action="store_true")
     commands.add_parser("demo").add_argument("name", choices=("team", "aerostack"))
     commands.add_parser("teleop").add_argument("robot", choices=(*GROUND, "x3", "x4"))

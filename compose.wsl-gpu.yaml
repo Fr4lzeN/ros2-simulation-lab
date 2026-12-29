@@ -1,0 +1,16 @@
+services:
+  sim:
+    # Docker Desktop's NVIDIA reservation exposes CUDA. Mesa also needs
+    # the WSL graphics device and Direct3D libraries for OpenGL.
+    devices:
+      - /dev/dxg:/dev/dxg
+    volumes:
+      - type: bind
+        source: /usr/lib/wsl
+        target: /usr/lib/wsl
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      LD_LIBRARY_PATH: /usr/lib/wsl/lib
+      MESA_D3D12_DEFAULT_ADAPTER_NAME: NVIDIA
