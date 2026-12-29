@@ -1,6 +1,6 @@
 """Supervise a single local scene. Every process group belongs to this container."""
 import os
-from pathlib import Path
+from display import configure
 import signal
 import subprocess as sp
 import sys
@@ -50,7 +50,8 @@ def desktop(children, quality):
     else:
         raise RuntimeError("The virtual display did not start")
     sp.run(["glxinfo", "-B"], check=True)
-    start(children, "openbox", "--sm-disable")
+    configure(os.environ["SCENE"], size)
+    start(children, "openbox", "--sm-disable", "--config-file", "/tmp/openbox.xml")
     start(children, sys.executable, "-u", "/lab/scripts/gateway.py")
     print("Open http://127.0.0.1:" + os.getenv("WEB_PORT", "6080"))
 
