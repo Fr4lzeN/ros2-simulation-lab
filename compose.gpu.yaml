@@ -1,0 +1,12 @@
+services:
+  sim:
+    environment:
+      RENDERER: hardware
+      NVIDIA_DRIVER_CAPABILITIES: graphics,display,utility,compute
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

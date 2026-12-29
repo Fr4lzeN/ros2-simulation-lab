@@ -1,0 +1,9 @@
+services:
+  sim:
+    environment:
+      MODE: native
+      DISPLAY: ${DISPLAY:?Run from a Linux or WSLg terminal with DISPLAY set}
+      XAUTHORITY: /tmp/lab.Xauthority
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+      - ${XAUTHORITY:-/dev/null}:/tmp/lab.Xauthority:ro
