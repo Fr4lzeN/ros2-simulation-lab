@@ -7,7 +7,10 @@ from ament_index_python.packages import get_package_share_directory
 from as2_gazebo_assets.bridges.bridges import clock
 from as2_gazebo_assets.models.drone import Drone
 from launch import LaunchDescription
-from launch.actions import ExecuteProcess, GroupAction, IncludeLaunchDescription, Shutdown
+from launch.actions import (
+    ExecuteProcess, GroupAction, IncludeLaunchDescription, RegisterEventHandler, Shutdown,
+)
+from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 
@@ -23,6 +26,15 @@ def subsystem(package, filename, **arguments):
     ])
 
 
+def process_exited(event, context):
+    # All processes in this scene must stay alive, including the AS2 control nodes.
+    if context.is_shutdown:
+        return
+    if event.returncode:
+        raise RuntimeError(f"A required Aerostack2 process exited with code {event.returncode}")
+    return [Shutdown(reason="Aerostack2 scene closed")]
+
+
 def generate_launch_description():
     command = ["ign", "gazebo", "-r"]
     if os.environ["MODE"] == "headless":
@@ -31,16 +43,20 @@ def generate_launch_description():
 
     drone = Drone(model_name="drone0", model_type="quadrotor_base")
     bridges, custom_nodes = drone.bridges(os.environ["WORLD"])
+    # The AS2 estimator already publishes earth -> ... -> drone0/base_link.
+    # Gazebo's pose streams give that frame a second, disconnected parent.
+    bridges = [bridge for bridge in bridges if bridge.ros_topic != "/tf"]
     bridges.append(clock())
     pid_file = str(Path(__file__).with_name("pid.yaml"))
 
     return LaunchDescription([
-        ExecuteProcess(cmd=command, output="screen", on_exit=Shutdown(reason="Gazebo exited")),
+        RegisterEventHandler(OnProcessExit(on_exit=process_exited)),
+        ExecuteProcess(cmd=command, output="screen"),
         Node(
             package="ros_gz_bridge", executable="parameter_bridge", namespace="drone0",
             arguments=[bridge.argument() for bridge in bridges],
             remappings=[bridge.remapping() for bridge in bridges],
-            output="screen", on_exit=Shutdown(reason="Gazebo bridge exited"),
+            output="screen",
         ),
         *custom_nodes,
         subsystem("as2_platform_gazebo", "platform_gazebo_launch.py", create_bridges="false"),
