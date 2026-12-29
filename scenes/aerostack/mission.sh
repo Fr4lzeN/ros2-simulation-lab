@@ -6,4 +6,4 @@ if [[ ${SCENE:-} != aerostack ]]; then
   exit 2
 fi
 # AS2 service and action clients can wait indefinitely if the simulator stops.
-exec timeout --signal=INT --kill-after=5s 120s python3 -u "$(dirname "$0")/mission.py"
+exec flock -n -E 75 /tmp/lab-pilot.lock timeout --signal=INT --kill-after=5s 120s python3 -u "$(dirname "$0")/mission.py"
