@@ -37,10 +37,22 @@ def shutdown(children):
             break
 
 
-def desktop(children, quality):
+def check_graphics():
+    info = sp.check_output(["glxinfo", "-B"], text=True)
+    print(info, flush=True)
+    adapter = os.getenv("MESA_D3D12_DEFAULT_ADAPTER_NAME")
+    if adapter and not any("OpenGL renderer string: D3D12" in line and
+                           adapter.lower() in line.lower() for line in info.splitlines()):
+        raise RuntimeError(f"Expected D3D12 on {adapter}. Check WSL graphics or omit --gpu.")
+
+
+def desktop(children, quality, web):
     size = {"lite": "1024x640", "standard": "1440x900", "performance": "1920x1080"}[quality]
+    os.environ["DISPLAY"] = ":1"
+    # On WSL, OGRE 1 needs a GLX display even for server-only camera rendering.
+    # Disable the VNC listener for this case. No GUI or gateway is started.
     start(children, "Xtigervnc", ":1", "-geometry", size, "-depth", "24",
-          "-rfbport", "5901", "-localhost", "yes", "-SecurityTypes", "None",
+          "-rfbport", "5901" if web else "-1", "-localhost", "yes", "-SecurityTypes", "None",
           "-AlwaysShared", "-nolisten", "tcp", "-ac")
     for _ in range(100):
         check(children)
@@ -49,7 +61,9 @@ def desktop(children, quality):
         time.sleep(.1)
     else:
         raise RuntimeError("The virtual display did not start")
-    sp.run(["glxinfo", "-B"], check=True)
+    check_graphics()
+    if not web:
+        return
     configure(os.environ["SCENE"], size)
     start(children, "openbox", "--sm-disable", "--config-file", "/tmp/openbox.xml")
     start(children, sys.executable, "-u", "/lab/scripts/gateway.py")
@@ -66,21 +80,24 @@ def run(children):
     if quality not in ("lite", "standard", "performance"):
         raise ValueError(f"Unknown quality: {quality}")
     os.environ.update(SCENE=scene, TARGETS=" ".join(FLIGHT.get(scene, ())))
-    if mode == "web":
-        desktop(children, quality)
+    wsl_gpu = bool(os.getenv("MESA_D3D12_DEFAULT_ADAPTER_NAME"))
+    if mode == "web" or (mode == "headless" and wsl_gpu):
+        desktop(children, quality, web=mode == "web")
     elif mode == "native":
-        sp.run(["glxinfo", "-B"], check=True)
+        check_graphics()
+    # Mesa D3D12 exposes GL 4.2 on Jammy. OGRE 2 fails in GL3PlusTextureGpu::copyTo.
+    engine = ["--render-engine", "ogre"] if wsl_gpu else []
     gui = None
     if scene == "aerostack":
-        simulator = start(children, "bash", "/lab/scenes/aerostack/start.sh")
+        simulator = start(children, "bash", "/lab/scenes/aerostack/start.sh", *engine)
     else:
         os.environ["WORLD_NAME"] = prepare(scene, world, quality == "lite")
         # Fortress can miss the GUI's one-time /gazebo/starting_world message.
         # Give the file to the server directly and let the GUI discover it.
-        flags = ["--headless-rendering"] if mode == "headless" else []
-        simulator = start(children, "ign", "gazebo", "-s", "-r", *flags, "/tmp/lab.sdf")
+        flags = ["--headless-rendering"] if mode == "headless" and not wsl_gpu else []
+        simulator = start(children, "ign", "gazebo", "-s", "-r", *engine, *flags, "/tmp/lab.sdf")
         if mode != "headless":
-            gui = start(children, "ign", "gazebo", "-g")
+            gui = start(children, "ign", "gazebo", "-g", *engine)
         start(children, *bridge_cmd(FLIGHT.get(scene, ())))
         if scene in GROUND or scene == "team":
             start(children, "bash", "/lab/scenes/ground/start.sh", scene, world)

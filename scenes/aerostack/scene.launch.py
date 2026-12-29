@@ -2,6 +2,7 @@
 
 import os
 from pathlib import Path
+import sys
 
 from ament_index_python.packages import get_package_share_directory
 from as2_gazebo_assets.bridges import bridges as gz
@@ -34,11 +35,11 @@ def process_exited(event, context):
     return [Shutdown(reason="Aerostack2 scene closed")]
 
 
-def generate_launch_description():
-    gazebo = [ExecuteProcess(cmd=["ign", "gazebo", "-s", "-r", "/tmp/as2-world.sdf"],
+def generate_launch_description(engine=()):
+    gazebo = [ExecuteProcess(cmd=["ign", "gazebo", "-s", "-r", *engine, "/tmp/as2-world.sdf"],
                              output="screen")]
     if os.environ["MODE"] != "headless":
-        gazebo.append(ExecuteProcess(cmd=["ign", "gazebo", "-g"], output="screen"))
+        gazebo.append(ExecuteProcess(cmd=["ign", "gazebo", "-g", *engine], output="screen"))
 
     # One source of odometry. Only the AS2 estimator should publish the drone's TF.
     bridges = [
@@ -74,5 +75,5 @@ if __name__ == "__main__":
     # The lab supervisor sends SIGINT to the whole process group even without a TTY.
     # Avoid forwarding a second SIGINT to nodes while they are cleaning up.
     service = LaunchService(noninteractive=False)
-    service.include_launch_description(generate_launch_description())
+    service.include_launch_description(generate_launch_description(sys.argv[1:]))
     raise SystemExit(service.run())
