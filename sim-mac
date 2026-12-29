@@ -1,0 +1,26 @@
+#!/bin/bash
+# Optional launcher for a Mac with Podman instead of Docker Desktop.
+set -euo pipefail
+cd "$(dirname "$0")"
+machine=${LAB_MACHINE:-ros2-lab-arm}
+export LAB_COMPOSE=${LAB_COMPOSE:-"$PWD/.local/docker-compose"}
+if [[ "${1-}" == list ]]; then exec python3 sim.py list; fi
+if [[ ! -x "$LAB_COMPOSE" ]]; then
+    echo "Set LAB_COMPOSE to the path of a standalone Docker Compose v2 executable." >&2
+    exit 2
+fi
+if ! state=$(podman machine inspect "$machine" --format '{{.State}}'); then
+    echo "Select a Podman VM with LAB_MACHINE, or create it with podman machine init $machine" >&2
+    exit 2
+fi
+if [[ "$state" != running ]]; then
+    case "${1-}" in
+      run|build) podman machine start "$machine" ;;
+      *) echo "Start the VM with podman machine start $machine" >&2; exit 1 ;;
+    esac
+fi
+export DOCKER_HOST="unix://$(podman machine inspect "$machine" --format '{{.ConnectionInfo.PodmanSocket.Path}}')"
+if [[ "${1-}" == build ]]; then
+    exec podman --connection "$machine" build --format docker --layers -t localhost/ros2-lab:humble .
+fi
+exec python3 sim.py "$@"

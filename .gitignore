@@ -6,3 +6,5 @@ __pycache__/
 logs/
 artifacts/
 compose.override.yaml
+
+.local/
