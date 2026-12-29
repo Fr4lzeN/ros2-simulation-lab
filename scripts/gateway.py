@@ -96,7 +96,7 @@ def application(pilot, scene, telemetry):
     app.router.add_get("/control", control)
     app.router.add_get("/websockify", vnc)
     app.router.add_get("/", index)
-    app.router.add_static("/novnc", "/usr/share/novnc")
+    app.router.add_static("/novnc", "/opt/novnc")
     app.router.add_static("/", STATIC)
     return app
 

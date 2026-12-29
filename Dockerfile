@@ -19,3 +19,5 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 COPY docker/assets.sh /tmp/assets.sh
 RUN bash /tmp/assets.sh
+COPY docker/web.sh /tmp/web.sh
+RUN bash /tmp/web.sh
