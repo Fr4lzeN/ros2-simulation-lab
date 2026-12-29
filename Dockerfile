@@ -21,3 +21,13 @@ COPY docker/assets.sh /tmp/assets.sh
 RUN bash /tmp/assets.sh
 COPY docker/web.sh /tmp/web.sh
 RUN bash /tmp/web.sh
+
+FROM flight AS lab
+COPY worlds worlds
+RUN python3 worlds/valley.py
+COPY scenes scenes
+COPY web web
+COPY scripts scripts
+COPY docker/env.sh docker/entrypoint.sh docker/
+ENTRYPOINT ["/usr/bin/tini", "--", "/bin/bash", "/lab/docker/entrypoint.sh"]
+CMD []
