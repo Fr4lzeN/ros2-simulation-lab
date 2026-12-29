@@ -10,7 +10,7 @@ class Telemetry:
 
     def observe(self, message):
         stamp = message.header.stamp
-        p = message.pose.position
+        p = message.pose.pose.position
         self.latest = stamp.sec + stamp.nanosec / 1e9, (p.x, p.y, p.z)
 
     def verify(self, drone, stage, target, flying):
@@ -70,16 +70,19 @@ def fly(drone, telemetry):
 
 def main():
     import rclpy
+    from as2_python_api.behavior_actions.behavior_handler import BehaviorHandler
     from as2_python_api.drone_interface import DroneInterface
-    from geometry_msgs.msg import PoseStamped
+    from nav_msgs.msg import Odometry
     from rclpy.qos import qos_profile_sensor_data
 
     rclpy.init()
+    # Discovery in a busy VM can take longer than the AS2 client's one-second default.
+    BehaviorHandler.TIMEOUT = 5
     drone = DroneInterface(drone_id="drone0", use_sim_time=True, spin_rate=200.0)
     try:
         telemetry = Telemetry()
         drone.create_subscription(
-            PoseStamped, "ground_truth/pose", telemetry.observe, qos_profile_sensor_data
+            Odometry, "sensor_measurements/odom", telemetry.observe, qos_profile_sensor_data
         )
         fly(drone, telemetry)
     finally:

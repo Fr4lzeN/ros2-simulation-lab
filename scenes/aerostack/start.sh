@@ -20,4 +20,4 @@ python3 "$assets/scripts/jinja_gen.py" \
   "$assets/models/quadrotor_base/quadrotor_base.sdf.jinja" "$assets/models" \
   --namespace drone0 --enable_velocity_control --output-file /tmp/as2-model.sdf
 python3 "$dir/prepare_world.py" "/lab/worlds/$WORLD.sdf" /tmp/as2-model.sdf /tmp/as2-world.sdf
-exec ros2 launch "$dir/scene.launch.py"
+exec python3 "$dir/scene.launch.py"

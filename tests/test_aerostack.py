@@ -13,6 +13,7 @@ from scenes.aerostack.prepare_world import prepare_world
 class AerostackTests(unittest.TestCase):
     def test_composition_keeps_fortress_world_and_one_imu(self):
         world = BytesIO(b'''<sdf><world name="drone_valley">
+            <physics><max_step_size>0.001</max_step_size></physics>
             <plugin filename="ignition-gazebo-imu-system"/>
             <model name="pad"/>
         </world></sdf>''')
@@ -20,16 +21,19 @@ class AerostackTests(unittest.TestCase):
             <include merge="true"><uri>model://quadrotor_base</uri></include>
             <plugin name="gz::sim::systems::MulticopterVelocityControl"
                     filename="gz-sim-multicopter-control-system"/>
+            <plugin filename="ignition-gazebo-odometry-publisher-system"/>
             <plugin filename="ignition-gazebo-imu-system"/>
         </model></sdf>''')
         output = BytesIO()
         prepare_world(world, drone, output)
         scene = ET.fromstring(output.getvalue()).find("world")
         self.assertEqual(scene.get("name"), "drone_valley")
+        self.assertEqual(scene.findtext("physics/max_step_size"), "0.004")
         self.assertIsNotNone(scene.find("model[@name='pad']"))
         self.assertEqual(len(scene.findall(".//plugin[@filename='ignition-gazebo-imu-system']")), 1)
         model = scene.find("model[@name='drone0']")
         self.assertEqual(model.findtext("include/uri"), "model://quadrotor_base")
+        self.assertEqual(model.findtext("plugin/robot_base_frame"), "drone0/base_link")
         self.assertEqual(model.find("plugin").get("filename"),
                          "ignition-gazebo-multicopter-control-system")
 
