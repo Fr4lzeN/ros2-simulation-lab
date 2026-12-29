@@ -9,3 +9,13 @@ CMD ["bash"]
 FROM base AS robots
 COPY docker/robots.sh /tmp/robots.sh
 RUN bash /tmp/robots.sh
+
+FROM robots AS flight
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3-scipy python3-jinja2 python3-pydantic \
+    'ros-humble-as2-gazebo-assets=1.1.3-*' 'ros-humble-as2-platform-gazebo=1.1.3-*' \
+    'ros-humble-as2-state-estimator=1.1.3-*' 'ros-humble-as2-motion-controller=1.1.3-*' \
+    'ros-humble-as2-behaviors-motion=1.1.3-*' 'ros-humble-as2-python-api=1.1.3-*' \
+    && rm -rf /var/lib/apt/lists/*
+COPY docker/assets.sh /tmp/assets.sh
+RUN bash /tmp/assets.sh
