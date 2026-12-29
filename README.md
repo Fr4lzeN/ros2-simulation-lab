@@ -4,7 +4,7 @@
 автоматических полётов. Gazebo открывается в браузере через noVNC. ROS, Gazebo
 и X-сервер отдельно устанавливать не нужно.
 
-## Первый запуск
+## Первый запуск с Docker
 
 Нужны Linux-контейнеры, [Docker Compose v2](https://docs.docker.com/compose/install/)
 и доступ в интернет для сборки. На Windows включите в Docker Desktop
@@ -23,10 +23,38 @@ docker compose up team
 и дождитесь, когда в окне Gazebo появятся модели. Нажмите **Полёт**, выберите **X4**
 и удерживайте `R`. Когда высота начнёт расти, отпустите клавишу. Дрон должен зависнуть.
 
-**Запускайте по одной сцене.** Все сцены используют один порт. Для остановки
-нажмите `Ctrl+C` в терминале с Gazebo. Команда `docker compose --profile "*" down`
+**Запускайте по одной сцене.** В режиме `web` они используют один порт.
+Для остановки нажмите `Ctrl+C` в терминале с Gazebo.
+Команда `docker compose --profile "*" down`
 остановит и удалит контейнеры всех [профилей Compose](https://docs.docker.com/compose/how-tos/profiles/)
 в проекте. Образ сохранится.
+
+## Запуск на Mac с Podman
+
+На этом Mac уже есть виртуальная машина Podman `ros2-lab-arm`, образ симулятора
+и Docker Compose v2.39.4 в `.local/docker-compose`. Из каталога проекта
+запустите X4 в долине.
+
+```sh
+./sim-mac run x4 --world drone_valley --quality lite
+```
+
+Скрипт [sim-mac](sim-mac) при необходимости запустит виртуальную машину
+и напечатает адрес веб-панели. Откройте его на Mac без SSH-туннеля.
+Для остальных команд заменяйте `python3 sim.py` на `./sim-mac`.
+Команда `./sim-mac stop` остановит сцену и оставит виртуальную машину включённой.
+Если в ней больше ничего не работает,
+[выключите её](https://docs.podman.io/en/latest/markdown/podman-machine-stop.1.html)
+командой `podman machine stop ros2-lab-arm`.
+
+На другом Mac понадобятся Python 3, Podman и отдельный исполняемый файл
+Docker Compose v2. Виртуальная машина, образ и `.local/docker-compose`
+в Git не входят. [Создайте машину](https://docs.podman.io/en/latest/markdown/podman-machine-init.1.html)
+командой `podman machine init ros2-lab-arm` или укажите имя существующей
+в переменной `LAB_MACHINE`. Если Compose установлен в другом месте,
+задайте в `LAB_COMPOSE` полный путь к исполняемому файлу. Если команда
+`docker-compose` доступна в терминале, подойдёт `export LAB_COMPOSE="$(command -v docker-compose)"`.
+Перед первым запуском соберите образ командой `./sim-mac build`.
 
 ## Сцены
 
@@ -139,23 +167,28 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args --remap cmd_vel:
   сервер требует авторизацию, путь к файлу в `XAUTHORITY`.
   Из терминала Linux выполните `python3 sim.py run x4 --gui native`.
 - **Без окна** (`headless`). Для автоматических проверок запустите
-  `python3 sim.py run x4 --gui headless`. В режимах `native` и `headless`
-  веб-панель не запускается.
+  `python3 sim.py run x4 --gui headless`.
+
+В режимах `native` и `headless` скрипт `sim.py` отключает веб-панель
+и [не публикует её порт](compose.no-web.yaml). Для этого нужна версия
+Compose с поддержкой [`!reset`](https://docs.docker.com/reference/compose-file/merge/).
 
 Параметр `--gpu` доступен для `native` и `headless`. Он запрашивает одну
 видеокарту NVIDIA и требует [доступа к GPU из Docker](https://docs.docker.com/compose/how-tos/gpu-support/).
 
-На Mac с Apple Silicon проверили управление X4 из Chrome на промежуточном
-образе в виртуальной машине Linux с Podman. На ARM64 отдельно проверьте
-нужные сцены после сборки.
+На полном образе для ARM64 в виртуальной машине с Fedora прошли проверки
+сцен `andino`, `leo`, `rosbot`, `rosbot-xl` и `team` в режиме `headless`.
+На Mac с виртуальной машиной Podman проверили управление X4 в долине через Chrome.
 
 ## Подключение с другого компьютера
 
 У веб-панели нет пароля. Любой, кто получит доступ к порту, сможет управлять
 симулятором. Оставьте привязку к `127.0.0.1` и не открывайте порты в сеть.
 
-Если сцена запущена на Windows, а на Mac уже настроен SSH-псевдоним
-`windows-lan`, запустите на Mac туннель к работающему SSH-серверу.
+Для доступа с Mac к сцене в режиме `web` на Windows нужен работающий
+SSH-сервер на Windows. Если на Mac настроен SSH-псевдоним `windows-lan`,
+откройте туннель с локального порта 6081 на порт 6080 компьютера с Windows.
+Если меняли `WEB_PORT`, замените 6080 в команде.
 
 ```sh
 ssh -N -L 127.0.0.1:6081:127.0.0.1:6080 windows-lan
