@@ -4,6 +4,7 @@ export DEBIAN_FRONTEND=noninteractive
 source /opt/ros/humble/setup.bash
 apt-get update
 apt-get install -y --no-install-recommends \
+    ros-humble-gripper-controllers ros-humble-joint-trajectory-controller \
     python3-pyudev ros-humble-ign-ros2-control ros-humble-andino-gz ros-humble-leo-simulator
 mkdir -p /opt/ground/src
 cd /opt/ground
