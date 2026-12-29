@@ -16,7 +16,7 @@ if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then rosdep init; fi
 rosdep update --rosdistro humble
 mapfile -t paths < <(colcon list --packages-up-to rosbot --paths-only)
 rosdep install --from-paths "${paths[@]}" --ignore-src --rosdistro humble \
-    --dependency-types build buildtool build_export buildtool_export exec \
+    -t build -t buildtool -t build_export -t buildtool_export -t exec \
     --skip-keys python3-pyftdi-pip -y
 MAKEFLAGS=-j2 CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --executor sequential \
     --packages-up-to rosbot --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
