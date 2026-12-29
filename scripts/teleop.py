@@ -17,6 +17,6 @@ if __name__ == "__main__":
     target = sys.argv[1]
     if target not in available(os.environ["SCENE"]) or target not in TOPICS:
         sys.exit(f"{target} is not in this scene")
-    os.execvp("flock", ["flock", "-n", "-E", "75", "/tmp/lab-pilot.lock",
+    os.execvp("flock", ["flock", "--no-fork", "-n", "-E", "75", "/tmp/lab-pilot.lock",
                         "ros2", "run", "teleop_twist_keyboard", "teleop_twist_keyboard",
                         "--ros-args", "-r", f"cmd_vel:={TOPICS[target]}"])
