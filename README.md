@@ -156,7 +156,7 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args --remap cmd_vel:
 
 ## Режимы запуска
 
-- **Браузер** (`web`, по умолчанию). Графику рассчитывает процессор.
+- **Браузер** (`web`, по умолчанию). Без `--gpu` графику рассчитывает процессор.
   Если сцена тормозит, скопируйте [.env.example](.env.example) в `.env`,
   задайте `QUALITY=lite` и перезапустите сцену. Разрешение снизится
   с 1440 × 900 до 1024 × 640. Если порт занят, задайте в том же файле
@@ -173,12 +173,37 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args --remap cmd_vel:
 и [не публикует её порт](compose.no-web.yaml). Для этого нужна версия
 Compose с поддержкой [`!reset`](https://docs.docker.com/reference/compose-file/merge/).
 
-Параметр `--gpu` доступен для `native` и `headless`. Он запрашивает одну
-видеокарту NVIDIA и требует [доступа к GPU из Docker](https://docs.docker.com/compose/how-tos/gpu-support/).
-
 На полном образе для ARM64 в виртуальной машине с Fedora прошли проверки
 сцен `andino`, `leo`, `rosbot`, `rosbot-xl` и `team` в режиме `headless`.
 На Mac с виртуальной машиной Podman проверили управление X4 в долине через Chrome.
+
+### Ускорение графики на NVIDIA
+
+На Windows параметр `--gpu` доступен в режимах `web`, `native` и `headless`.
+Нужны [Docker Desktop с WSL 2](https://docs.docker.com/desktop/features/gpu/),
+актуальное ядро WSL и драйвер NVIDIA для Windows с поддержкой WSL 2.
+Из PowerShell запустите X4 в долине и откройте в браузере адрес из терминала.
+
+```powershell
+python sim.py run x4 --world drone_valley --quality lite --gpu
+```
+
+Для общей сцены используйте `python sim.py run team --quality lite --gpu`.
+Чтобы открыть Gazebo в отдельном окне, выполните в терминале WSL с WSLg
+`python3 sim.py run x4 --world drone_valley --gui native --gpu`.
+
+[Compose](compose.wsl-gpu.yaml) передаёт контейнеру устройство `/dev/dxg`
+и библиотеки из `/usr/lib/wsl`. Gazebo использует OGRE 1, а Mesa
+[выбирает NVIDIA для D3D12](https://github.com/microsoft/wslg/wiki/GPU-selection-in-WSLg).
+На GeForce RTX 3050 Ti браузерный тест X4 прошёл. Вывод `glxinfo`
+и журнал `ogre.log` подтвердили, что Gazebo использовал видеокарту.
+
+Если ускорение недоступно, выполните в PowerShell `python sim.py stop`
+и повторите запуск без `--gpu`. В браузере включится программный рендеринг.
+
+На Linux вне WSL параметр `--gpu` работает только с `--gui native` или
+`--gui headless` и требует [доступа к NVIDIA из Docker](https://docs.docker.com/compose/how-tos/gpu-support/).
+На macOS запускайте сцены без `--gpu`.
 
 ## Подключение с другого компьютера
 
