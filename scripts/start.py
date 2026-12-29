@@ -1,11 +1,11 @@
 """Supervise a single local scene. Every process group belongs to this container."""
 import os
-from display import configure
 import signal
 import subprocess as sp
 import sys
 import time
 
+from display import configure
 from scene import FLIGHT, GROUND, SCENES, bridge_cmd, prepare
 
 
@@ -16,11 +16,11 @@ def start(children, *command):
     return child
 
 
-def check(children):
+def check(children, simulator=None):
     for child in children:
         if child.poll() is not None:
             print(f"{child.args[0]} exited ({child.returncode})", file=sys.stderr)
-            raise SystemExit(child.returncode or 1)
+            raise SystemExit(child.returncode if child is simulator else child.returncode or 1)
 
 
 def shutdown(children):
@@ -71,16 +71,16 @@ def run(children):
     elif mode == "native":
         sp.run(["glxinfo", "-B"], check=True)
     if scene == "aerostack":
-        start(children, "bash", "/lab/scenes/aerostack/start.sh")
+        simulator = start(children, "bash", "/lab/scenes/aerostack/start.sh")
     else:
         os.environ["WORLD_NAME"] = prepare(scene, world, quality == "lite")
         flags = ["-s", "--headless-rendering"] if mode == "headless" else []
-        start(children, "ign", "gazebo", "-r", *flags, "/tmp/lab.sdf")
+        simulator = start(children, "ign", "gazebo", "-r", *flags, "/tmp/lab.sdf")
         start(children, *bridge_cmd(FLIGHT.get(scene, ())))
         if scene in GROUND or scene == "team":
             start(children, "bash", "/lab/scenes/ground/start.sh", scene, world)
     while True:
-        check(children)
+        check(children, simulator)
         time.sleep(.25)
 
 

@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 from ament_index_python.packages import get_package_share_directory
-from launch import LaunchDescription
+from launch import LaunchDescription, LaunchService
 from launch.actions import GroupAction, IncludeLaunchDescription, RegisterEventHandler
 from launch.event_handlers import OnProcessExit
 from launch.launch_description_sources import PythonLaunchDescriptionSource
@@ -108,3 +108,10 @@ def generate_launch_description():
     if scene in ('rosbot', 'rosbot-xl') or team:
         actions.append(rosbot(scene != 'rosbot', team, arm == '1', z))
     return LaunchDescription(actions)
+
+
+if __name__ == '__main__':
+    # The supervisor already signals every process in the group on shutdown.
+    service = LaunchService(noninteractive=False)
+    service.include_launch_description(generate_launch_description())
+    raise SystemExit(service.run())
