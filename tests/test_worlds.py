@@ -13,8 +13,8 @@ class ValleyTest(unittest.TestCase):
             self.assertEqual(world.get("name"), "drone_valley")
             parts = [item.get("name") for item in world.findall("model/link/collision")]
             self.assertEqual(len(parts), len(set(parts)))
-            self.assertIn("hills", parts)
-            self.assertIn("bar2_1", parts)
+            self.assertIn("hills_collision", parts)
+            self.assertIn("bar2_1_collision", parts)
             self.assertIn("v 0 0 0.0000", Path(tmp, "ridge.obj").read_text())
             mesh = Path(tmp, "ridge.obj").read_text().splitlines()
             self.assertEqual(sum(row.startswith("vn ") for row in mesh), 61 ** 2)

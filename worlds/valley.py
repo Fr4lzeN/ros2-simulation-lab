@@ -13,7 +13,7 @@ ORANGE = ".97 .29 .07"
 
 def part(link, name, xyz, size, color, solid=True, angle=0, mesh=None):
     for tag in ("visual", "collision") if solid else ("visual",):
-        piece = ET.SubElement(link, tag, name=name)
+        piece = ET.SubElement(link, tag, name=name if tag == 'visual' else name + '_collision')
         ET.SubElement(piece, "pose").text = " ".join(f"{n:.4f}" for n in (*xyz, 0, angle, 0))
         geom = ET.SubElement(piece, "geometry")
         if mesh:

@@ -59,11 +59,12 @@ class GroundWorldTests(unittest.TestCase):
         self.assertIsNone(world.find('.//uri'))
         self.assertEqual(world.findtext('model/static'), 'true')
         collisions = world.findall('model/link/collision')
-        names = {node.get('name') for node in collisions}
-        self.assertEqual(len(collisions), len(names))
-        self.assertIn('slab', names)
+        shapes = collisions + world.findall('model/link/visual')
+        names = {node.get('name') for node in shapes}
+        self.assertEqual(len(shapes), len(names))
+        self.assertIn('slab_collision', names)
         for node in collisions:
-            name = node.get('name')
+            name = node.get('name').removesuffix('_collision')
             visual = world.find(f"model/link/visual[@name='{name}']")
             self.assertEqual(visual.findtext('pose'), node.findtext('pose'))
             size = node.findtext('geometry/box/size')
