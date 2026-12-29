@@ -11,7 +11,7 @@ const executablePath = process.env.PUPPETEER_EXECUTABLE_PATH || {
   linux: '/usr/bin/google-chrome',
   win32: 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
 }[process.platform];
-const url = 'http://127.0.0.1:6080/';
+const url = 'http://127.0.0.1:' + (process.env.WEB_PORT || '6080') + '/';
 const zero = {target: 'x4', x: 0, y: 0, z: 0, yaw: 0};
 
 // Observe the actual WebSocket frames without replacing the browser's APIs.
@@ -115,6 +115,13 @@ async function main() {
       assert.deepEqual(data.commands, [], 'Unexpected command before keyboard input');
       await climb(page, otherTab, data, false);
       await climb(page, otherTab, data, true);
+      await page.keyboard.down('w');
+      await page.keyboard.down('Meta');
+      await page.waitForSelector('[data-key="KeyW"]:not(.held)', {timeout: 2000});
+      await delay(250);
+      assert.deepEqual(data.commands.at(-1), zero, 'Modifier did not stop movement');
+      await page.keyboard.up('Meta');
+      await page.keyboard.up('w');
       await page.screenshot({path: file});
       await page.click('#mode-scene');
       await page.waitForSelector('#pilot', {hidden: true});

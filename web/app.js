@@ -141,6 +141,11 @@ for (const button of targets) {
 // Key codes work with Cyrillic layouts. Mouse input still controls the view.
 function handleKey(event) {
   const {code} = event;
+  // macOS may consume the matching keyup after a system shortcut.
+  if (piloting && event.type === 'keydown' && (event.metaKey || event.ctrlKey || event.altKey)) {
+    flight.stop();
+    return;
+  }
   if (!piloting || (code !== 'Space' && !Object.hasOwn(bindings, code))) return;
   if (event.ctrlKey || event.metaKey || event.altKey) {
     flight.release(code);
