@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>Gazebo Fortress</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header>
+    <svg class="logo" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 1 22 6.5v11L12 23 2 17.5v-11zM2 6.5 12 12l10-5.5M12 12v11M7 3.75l10 5.5v5.5"/>
+    </svg>
+    <strong>Gazebo<span> Fortress</span></strong>
+    <span id="scene"></span>
+    <span id="status" role="status">Подключение</span>
+    <nav id="modes" aria-label="Режим управления" hidden>
+      <button id="mode-scene" aria-pressed="true" title="Мышь и клавиатура управляют Gazebo">Сцена</button>
+      <button id="mode-flight" aria-pressed="false" title="Управлять дроном с клавиатуры или кнопками">Полёт</button>
+    </nav>
+    <button id="fullscreen" aria-label="Во весь экран" title="Во весь экран" hidden>
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M9 4H4v5m11-5h5v5M9 20H4v-5m11 5h5v-5"/>
+      </svg>
+    </button>
+  </header>
+  <main>
+    <section id="viewer" aria-label="Окно Gazebo">
+      <div id="screen"></div>
+      <div id="loading">Подключаемся к Gazebo…</div>
+    </section>
+    <aside id="pilot" aria-label="Управление полётом" hidden>
+      <section class="instruments">
+        <nav id="targets" aria-label="Выбор дрона">
+          <button id="target-x3" data-target="x3">X3</button>
+          <button id="target-x4" data-target="x4">X4</button>
+        </nav>
+        <div class="altitude">Высота <b><span id="telemetry-z">—</span> м</b></div>
+        <div class="position">
+          <span>X <b id="telemetry-x">—</b> м</span>
+          <span>Y <b id="telemetry-y">—</b> м</span>
+        </div>
+      </section>
+      <section id="pad" aria-label="Направление движения">
+        <button data-key="KeyQ" aria-label="Поворот влево, Q" title="Поворот влево">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6"/></svg>Q
+        </button>
+        <button data-key="KeyW" aria-label="Вперёд, W" title="Вперёд">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4m-7 7 7-7 7 7"/></svg>W
+        </button>
+        <button data-key="KeyE" aria-label="Поворот вправо, E" title="Поворот вправо">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/></svg>E
+        </button>
+        <button data-key="KeyA" aria-label="Влево, A" title="Влево">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>A
+        </button>
+        <button data-key="KeyS" aria-label="Назад, S" title="Назад">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16m-7-7 7 7 7-7"/></svg>S
+        </button>
+        <button data-key="KeyD" aria-label="Вправо, D" title="Вправо">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>D
+        </button>
+      </section>
+      <section class="vertical" aria-label="Изменить высоту">
+        <button data-key="KeyR" title="Набор высоты"><kbd>R</kbd>Вверх</button>
+        <button data-key="KeyF" title="Снижение"><kbd>F</kbd>Вниз</button>
+      </section>
+      <button id="stop" title="Обнулить скорости"><i></i>Стоп <kbd>Пробел</kbd></button>
+      <p id="hint" role="status">Удерживайте клавиши или кнопки на экране для движения.</p>
+    </aside>
+  </main>
+</body>
+</html>
