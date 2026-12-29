@@ -135,7 +135,8 @@ def main():
             arm.publish(Bool(data=True))
         cmd.publish(speed)
 
-    pilot = Pilot(publishers, publish)
+    lease = open("/tmp/lab-pilot.lock", "a")
+    pilot = Pilot(publishers, publish, lease=lease)
     # This wall-clock timer still runs if the browser or sim clock stops.
     node.create_timer(.05, pilot.tick)
     executor = threading.Thread(target=rclpy.spin, args=(node,), daemon=True)
@@ -146,6 +147,7 @@ def main():
     finally:
         with suppress(Exception):
             pilot.release(pilot.owner)
+        lease.close()
         rclpy.shutdown()
         executor.join(timeout=2)
         node.destroy_node()

@@ -35,3 +35,20 @@ class TestPilot(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.pilot.update(self.a, message)
         self.assertEqual(self.sent, [])
+
+    def test_terminal_lock_blocks_flight(self):
+        import fcntl
+        import tempfile
+        with tempfile.NamedTemporaryFile() as terminal, open(terminal.name) as browser:
+            fcntl.flock(terminal, fcntl.LOCK_EX)
+            self.pilot.lease = browser
+            self.pilot.update(self.a, self.move)
+            self.pilot.tick()
+            self.assertTrue(self.pilot.busy(self.a))
+            self.assertEqual(self.sent, [])
+            fcntl.flock(terminal, fcntl.LOCK_UN)
+            self.pilot.update(self.a, self.move)
+            self.pilot.tick()
+            self.assertEqual(len(self.sent), 1)
+            self.pilot.release(self.a)
+            fcntl.flock(terminal, fcntl.LOCK_EX | fcntl.LOCK_NB)
