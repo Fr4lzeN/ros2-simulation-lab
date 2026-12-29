@@ -6,7 +6,11 @@ COPY docker/base.sh /tmp/base.sh
 RUN bash /tmp/base.sh
 CMD ["bash"]
 
-FROM base AS robots
+FROM base AS rovers
+COPY docker/rovers.sh /tmp/rovers.sh
+RUN bash /tmp/rovers.sh
+
+FROM rovers AS robots
 COPY docker/robots.sh /tmp/robots.sh
 RUN bash /tmp/robots.sh
 

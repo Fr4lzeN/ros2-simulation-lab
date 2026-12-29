@@ -5,7 +5,7 @@ source /opt/ros/humble/setup.bash
 apt-get update
 apt-get install -y --no-install-recommends \
     ros-humble-gripper-controllers ros-humble-joint-trajectory-controller \
-    python3-pyudev ros-humble-ign-ros2-control ros-humble-andino-gz ros-humble-leo-simulator
+    python3-pyudev ros-humble-ign-ros2-control
 mkdir -p /opt/ground/src
 cd /opt/ground
 git clone --branch humble --depth 1 https://github.com/husarion/rosbot_ros.git src/rosbot_ros
@@ -22,7 +22,7 @@ rosdep install --from-paths "${paths[@]}" --ignore-src --rosdistro humble \
 MAKEFLAGS=-j2 CMAKE_BUILD_PARALLEL_LEVEL=2 colcon build --executor sequential \
     --packages-up-to rosbot --cmake-args -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
 source install/setup.bash
-for pkg in rosbot_gazebo andino_gz leo_gz_bringup open_manipulator_x_description; do
+for pkg in rosbot_gazebo open_manipulator_x_description; do
     ros2 pkg prefix "$pkg"
 done
 rm -rf build log src /var/lib/apt/lists/*
