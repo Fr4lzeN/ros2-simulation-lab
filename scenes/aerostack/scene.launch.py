@@ -35,10 +35,10 @@ def process_exited(event, context):
 
 
 def generate_launch_description():
-    command = ["ign", "gazebo", "-r"]
-    if os.environ["MODE"] == "headless":
-        command.append("-s")
-    command.append("/tmp/as2-world.sdf")
+    gazebo = [ExecuteProcess(cmd=["ign", "gazebo", "-s", "-r", "/tmp/as2-world.sdf"],
+                             output="screen")]
+    if os.environ["MODE"] != "headless":
+        gazebo.append(ExecuteProcess(cmd=["ign", "gazebo", "-g"], output="screen"))
 
     # One source of odometry. Only the AS2 estimator should publish the drone's TF.
     bridges = [
@@ -49,7 +49,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         RegisterEventHandler(OnProcessExit(on_exit=process_exited)),
-        ExecuteProcess(cmd=command, output="screen"),
+        *gazebo,
         Node(
             package="ros_gz_bridge", executable="parameter_bridge", namespace="drone0",
             arguments=[bridge.argument() for bridge in bridges],

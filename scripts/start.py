@@ -16,11 +16,11 @@ def start(children, *command):
     return child
 
 
-def check(children, simulator=None):
+def check(children, *normal_exits):
     for child in children:
         if child.poll() is not None:
             print(f"{child.args[0]} exited ({child.returncode})", file=sys.stderr)
-            raise SystemExit(child.returncode if child is simulator else child.returncode or 1)
+            raise SystemExit(child.returncode if child in normal_exits else child.returncode or 1)
 
 
 def shutdown(children):
@@ -70,17 +70,22 @@ def run(children):
         desktop(children, quality)
     elif mode == "native":
         sp.run(["glxinfo", "-B"], check=True)
+    gui = None
     if scene == "aerostack":
         simulator = start(children, "bash", "/lab/scenes/aerostack/start.sh")
     else:
         os.environ["WORLD_NAME"] = prepare(scene, world, quality == "lite")
-        flags = ["-s", "--headless-rendering"] if mode == "headless" else []
-        simulator = start(children, "ign", "gazebo", "-r", *flags, "/tmp/lab.sdf")
+        # Fortress can miss the GUI's one-time /gazebo/starting_world message.
+        # Give the file to the server directly and let the GUI discover it.
+        flags = ["--headless-rendering"] if mode == "headless" else []
+        simulator = start(children, "ign", "gazebo", "-s", "-r", *flags, "/tmp/lab.sdf")
+        if mode != "headless":
+            gui = start(children, "ign", "gazebo", "-g")
         start(children, *bridge_cmd(FLIGHT.get(scene, ())))
         if scene in GROUND or scene == "team":
             start(children, "bash", "/lab/scenes/ground/start.sh", scene, world)
     while True:
-        check(children, simulator)
+        check(children, simulator, gui)
         time.sleep(.25)
 
 
