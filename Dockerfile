@@ -30,6 +30,7 @@ FROM flight AS lab
 COPY worlds worlds
 RUN python3 worlds/valley.py
 COPY scenes scenes
+RUN python3 scenes/ground/tune_mecanum.py /opt/ground/install/rosbot_description/share/rosbot_description/urdf/rosbot_xl/wheel.urdf.xacro
 COPY web web
 COPY scripts scripts
 COPY docker/env.sh docker/entrypoint.sh docker/
