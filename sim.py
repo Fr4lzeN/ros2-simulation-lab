@@ -39,6 +39,8 @@ def inside(service, *command, interactive=False):
 def run(args):
     env = dict(os.environ, LAB_SCENE=args.scene, MODE=args.gui, WORLD=args.world)
     files = []
+    if args.gui != "web":
+        files.append("compose.no-web.yaml")
     if args.quality:
         env["QUALITY"] = args.quality
     if args.arm:
