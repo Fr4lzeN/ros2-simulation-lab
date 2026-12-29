@@ -72,12 +72,12 @@ def leo(world_name, z):
 def rosbot(xl, team, arm, z):
     # The Husarion launch includes ros2_control, localization and sensor bridges.
     # Its root namespace matches the existing trajectory driver's topics.
-    return GroupAction(actions=[
-        include('rosbot_gazebo', 'spawn_robot.launch.py',
-                robot_model='rosbot_xl' if xl else 'rosbot', namespace='',
-                mecanum=str(xl), configuration='manipulation' if arm else 'basic',
-                arm_activate=str(arm), x='-3.0' if team else '0.0', y='0.0', z=z),
-    ])
+    # Keep this include last and unscoped. The delayed controller spawner
+    # still needs the mecanum launch argument after its parent has returned.
+    return include('rosbot_gazebo', 'spawn_robot.launch.py',
+                   robot_model='rosbot_xl' if xl else 'rosbot', namespace='',
+                   mecanum=str(xl), configuration='manipulation' if arm else 'basic',
+                   arm_activate=str(arm), x='-3.0' if team else '0.0', y='0.0', z=z)
 
 
 def check_child(event, context):
