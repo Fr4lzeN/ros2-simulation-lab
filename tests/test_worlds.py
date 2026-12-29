@@ -16,3 +16,6 @@ class ValleyTest(unittest.TestCase):
             self.assertIn("hills", parts)
             self.assertIn("bar2_1", parts)
             self.assertIn("v 0 0 0.0000", Path(tmp, "ridge.obj").read_text())
+            mesh = Path(tmp, "ridge.obj").read_text().splitlines()
+            self.assertEqual(sum(row.startswith("vn ") for row in mesh), 61 ** 2)
+            self.assertTrue(all(row.count("//") == 3 for row in mesh if row.startswith("f ")))

@@ -1,5 +1,5 @@
 """Generate a deterministic 300 m flight range without remote terrain assets."""
-from math import hypot, sin, cos, pi
+from math import hypot, sin, cos, pi, sqrt
 from pathlib import Path
 import random
 import xml.etree.ElementTree as ET
@@ -41,9 +41,14 @@ def terrain(path):
         for i, x in enumerate(range(-150, 151, 5)):
             for j, y in enumerate(range(-150, 151, 5)):
                 out.write(f"v {x} {y} {height(x,y):.4f}\n")
+                nx = (height(x-1, y)-height(x+1, y))/2
+                ny = (height(x, y-1)-height(x, y+1))/2
+                length = sqrt(1 + nx*nx + ny*ny)
+                out.write(f"vn {nx/length:.6f} {ny/length:.6f} {1/length:.6f}\n")
                 if i and j:
                     v = i * 61 + j + 1
-                    out.write(f"f {v-62} {v-1} {v}\nf {v-62} {v} {v-61}\n")
+                    for triangle in ((v-62, v-1, v), (v-62, v, v-61)):
+                        out.write("f " + " ".join(f"{n}//{n}" for n in triangle) + "\n")
 
 
 def create(folder=ROOT):
