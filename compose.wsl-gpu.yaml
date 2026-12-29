@@ -5,12 +5,9 @@ services:
     devices:
       - /dev/dxg:/dev/dxg
     volumes:
-      - type: bind
-        source: /usr/lib/wsl
-        target: /usr/lib/wsl
-        read_only: true
-        bind:
-          create_host_path: false
+      # Use the same short bind form as X11. Desktop 4.28 rejects the
+      # long form with create_host_path: false when launched inside WSL.
+      - /usr/lib/wsl:/usr/lib/wsl:ro
     environment:
       LD_LIBRARY_PATH: /usr/lib/wsl/lib
       MESA_D3D12_DEFAULT_ADAPTER_NAME: NVIDIA
